@@ -4,7 +4,7 @@ import { Github, Linkedin, Cpu, DraftingCompass, Braces, Layers, CircuitBoard, M
 import TrailSection from './TrailSection';
 import LegoSparkleBackground from './LegoSparkleBackground';
 import CircuitBackground from './CircuitBackground';
-import AdvancementToasts, { unlockAdvancement } from './Advancements';
+import AdvancementToasts, { unlockAdvancement, AdvancementCounter } from './Advancements';
 import DroneHunt, { startDroneHunt } from './DroneHunt';
 import PartsBinOverflow from './PartsBinOverflow';
 
@@ -1957,6 +1957,8 @@ export default function App() {
                 <div className="mb-12">
                   <div className="text-5xl md:text-8xl font-black text-white/10 select-none leading-none">Let's Cook ;D</div>
                 </div>
+                {/* how many advancements you've unlocked (and a nudge that secrets exist) */}
+                <AdvancementCounter />
                 <div className="flex flex-col md:flex-row justify-between items-center gap-8 text-[10px] uppercase font-bold tracking-[0.4em]">
                   <div className="flex items-center gap-4">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
