@@ -3,8 +3,10 @@ import { AnimatePresence, motion } from 'motion/react';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MINECRAFT-STYLE "ADVANCEMENT MADE!" TOASTS
-// Call unlockAdvancement({...}) from anywhere. Each id fires at most once per browser
-// session, and toasts queue up so two never overlap. Mount <AdvancementToasts /> once (App does).
+// Call unlockAdvancement({...}) from anywhere. Each id fires at most once per page load,
+// and toasts queue up so two never overlap. Mount <AdvancementToasts /> once (App does).
+// Unlocks live in memory only, so a refresh resets every advancement (they used to be kept
+// in sessionStorage, which made them survive refreshes).
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type Advancement = { id: string; title: string; desc: string; icon?: string };
@@ -12,14 +14,14 @@ export type Advancement = { id: string; title: string; desc: string; icon?: stri
 const EVENT = 'portfolio:advancement';
 const fired = new Set<string>();
 
+// one-time cleanup: drop the "adv:*" keys older versions saved, so nothing stale lingers
+try {
+  Object.keys(sessionStorage).filter(k => k.startsWith('adv:')).forEach(k => sessionStorage.removeItem(k));
+} catch { /* storage blocked — nothing to clean */ }
+
 export function unlockAdvancement(a: Advancement) {
   if (fired.has(a.id)) return;
   fired.add(a.id);
-  try {
-    const key = `adv:${a.id}`;
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
-  } catch { /* storage blocked (private mode etc.) — still show it once */ }
   window.dispatchEvent(new CustomEvent<Advancement>(EVENT, { detail: a }));
 }
 
@@ -40,11 +42,7 @@ export const ALL_ADVANCEMENTS: CatalogEntry[] = [
   { id: 'konami', title: 'Cheat Code Accepted', desc: '↑↑↓↓←→←→BA — +30 lives', icon: '/pictures/UI_Elements/piston.png', secret: true, hint: 'An old code still works here' },
 ];
 
-function readUnlocked(): Set<string> {
-  const s = new Set<string>(fired);
-  try { ALL_ADVANCEMENTS.forEach(a => { if (sessionStorage.getItem(`adv:${a.id}`)) s.add(a.id); }); } catch { /* storage blocked */ }
-  return s;
-}
+const readUnlocked = () => new Set<string>(fired);
 
 // Footer widget: "Advancements 3 / 9", an XP-style progress bar and one slot per advancement.
 export function AdvancementCounter() {
