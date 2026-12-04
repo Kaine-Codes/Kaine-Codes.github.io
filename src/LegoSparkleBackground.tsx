@@ -14,7 +14,6 @@ export const LegoSparkleBackground = () => {
     rotation: number;
     dRot: number;
   }[]>([]);
-  const mouseRef = useRef({ x: -1000, y: -1000 });
   const isVisible = useRef(false);
 
   useEffect(() => {
@@ -31,44 +30,43 @@ export const LegoSparkleBackground = () => {
     );
     observer.observe(canvas);
 
+    // FIX: size the canvas to its own box (window.innerWidth includes the scrollbar, so
+    // sparkles drifted slightly away from the cursor), and follow the section's height as it changes.
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = canvas.parentElement?.offsetHeight || window.innerHeight;
+      canvas.width = canvas.clientWidth || window.innerWidth;
+      canvas.height = canvas.clientHeight || canvas.parentElement?.offsetHeight || window.innerHeight;
     };
-
-    window.addEventListener('resize', resize);
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
     resize();
 
     const legoColors = ['#05f7ef', '#ffeb3b', '#2a8a85', '#b3d9f7', '#ffffff'];
 
     const spawnSparkle = (x: number, y: number) => {
-      const count = 1;
-      for (let i = 0; i < count; i++) {
-        if (sparklesRef.current.length > 25) break;
-        sparklesRef.current.push({
-          x: x + (Math.random() - 0.5) * 30,
-          y: y + (Math.random() - 0.5) * 30,
-          vx: (Math.random() - 0.5) * 0.9,
-          vy: -0.3 - Math.random() * 0.6,
-          size: Math.random() > 0.5 ? 5 : 4,
-          alpha: 0.85,
-          decay: 0.015 + Math.random() * 0.015,
-          color: legoColors[Math.floor(Math.random() * legoColors.length)],
-          rotation: Math.random() * Math.PI,
-          dRot: (Math.random() - 0.5) * 0.08,
-        });
-      }
+      if (sparklesRef.current.length > 25) return;
+      sparklesRef.current.push({
+        x: x + (Math.random() - 0.5) * 30,
+        y: y + (Math.random() - 0.5) * 30,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: -0.3 - Math.random() * 0.6,
+        size: Math.random() > 0.5 ? 5 : 4,
+        alpha: 0.85,
+        decay: 0.015 + Math.random() * 0.015,
+        color: legoColors[Math.floor(Math.random() * legoColors.length)],
+        rotation: Math.random() * Math.PI,
+        dRot: (Math.random() - 0.5) * 0.08,
+      });
     };
 
     let lastSpawn = 0;
     const handleMouseMove = (e: MouseEvent) => {
+      if (!isVisible.current) return;
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      mouseRef.current = { x, y };
 
       const now = Date.now();
-      if (now - lastSpawn > 90 && x >= 0 && x <= canvas.width && y >= 0 && y <= canvas.height) {
+      if (now - lastSpawn > 90 && x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
         spawnSparkle(x, y);
         lastSpawn = now;
       }
@@ -107,10 +105,10 @@ export const LegoSparkleBackground = () => {
     };
     animate();
 
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     return () => {
-      window.removeEventListener('resize', resize);
+      ro.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);
       cancelAnimationFrame(animationFrame);
       observer.disconnect();

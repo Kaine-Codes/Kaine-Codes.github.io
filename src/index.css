@@ -6,6 +6,7 @@
   src: url('/fonts/Shalma-Rp0Pe.otf') format('opentype');
   font-weight: normal;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -13,6 +14,7 @@
   src: url('/fonts/MinecraftRegular-Bmg3.otf') format('opentype');
   font-weight: normal;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -20,6 +22,7 @@
   src: url('/fonts/MinecraftBold-nMK1.otf') format('opentype');
   font-weight: bold;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -27,6 +30,7 @@
   src: url('/fonts/MinecraftItalic-R8Mo.otf') format('opentype');
   font-weight: normal;
   font-style: italic;
+  font-display: swap;
 }
 
 @font-face {
@@ -34,6 +38,7 @@
   src: url('/fonts/MinecraftBoldItalic-1y1e.otf') format('opentype');
   font-weight: bold;
   font-style: italic;
+  font-display: swap;
 }
 
 @theme {
@@ -49,7 +54,7 @@
   .lego-brick-blue { background-color: #1e88e5; border-bottom: 4px solid #0d47a1; border-right: 4px solid #0d47a1; }
   .lego-brick-yellow { background-color: #ffeb3b; border-bottom: 4px solid #fbc02d; border-right: 4px solid #fbc02d; }
   .lego-brick-green { background-color: #43a047; border-bottom: 4px solid #1b5e20; border-right: 4px solid #1b5e20; }
-  
+
   .lego-button-3d {
     position: relative;
     background: #e53935;
@@ -58,6 +63,10 @@
     box-shadow: 0 6px 0 #b71c1c;
     transition: all 0.1s;
   }
+  .lego-button-3d:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 0 #b71c1c;
+  }
   .lego-button-3d:active {
     transform: translateY(4px);
     box-shadow: 0 2px 0 #b71c1c;
@@ -65,6 +74,9 @@
   .lego-button-3d-blue {
     background: #1e88e5;
     box-shadow: 0 6px 0 #0d47a1;
+  }
+  .lego-button-3d-blue:hover {
+    box-shadow: 0 8px 0 #0d47a1;
   }
   .lego-button-3d-blue:active {
     box-shadow: 0 2px 0 #0d47a1;
@@ -90,8 +102,9 @@
     border-radius: 50%;
   }
 
+  /* FIX: path was relative to this CSS file and pointed at a file that doesn't exist there */
   .minecraft-dirt-bg {
-    background-image: url('minecraft_loading_screen_bg_dirt.jpg'); /* Placeholder for user dirt bg */
+    background-image: url('/pictures/UI_Elements/minecraft_loading_screen_bg_dirt.jpg');
     background-size: 64px 64px;
     image-rendering: pixelated;
   }
@@ -129,10 +142,82 @@
   }
 }
 
+/* ── CERTIFICATE CARDS ──
+   FIX: Tailwind v4 removed `border-opacity-*`, so the old hover-brighten did nothing.
+   Each card now gets its colour through --cert (set inline) and glows in that colour on hover. */
+.cert-card {
+  border-color: color-mix(in srgb, var(--cert) 35%, transparent);
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+.cert-card:hover {
+  border-color: var(--cert);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--cert) 35%, transparent);
+  transform: translateY(-4px);
+}
+.cert-card .cert-icon {
+  color: var(--cert);
+  background: color-mix(in srgb, var(--cert) 12%, transparent);
+  border-color: color-mix(in srgb, var(--cert) 30%, transparent);
+}
+
+/* ── CUSTOM CURSOR ──
+   FIX: the native cursor used to be hidden everywhere, but the custom one only shows at md+,
+   so on a narrow desktop window there was NO cursor at all. Now the native cursor is only
+   hidden when the custom one is actually on screen (mouse/trackpad, md and up). */
+@media (pointer: fine) and (min-width: 768px) {
+  html.custom-cursor,
+  html.custom-cursor * {
+    cursor: none !important;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
   }
+  /* sections land below the fixed 80px header instead of underneath it */
+  section[id] {
+    scroll-margin-top: 80px;
+  }
+  ::selection {
+    background: #10b981;
+    color: #000;
+  }
 }
 
+/* NOTE: there used to be a global "prefers-reduced-motion: reduce" rule here that set every
+   animation and transition to 0.01ms. Windows turns that preference on whenever
+   Settings > Accessibility > Visual effects > "Animation effects" is OFF — which froze the
+   whole site (hammer, sparks, floating book/phone, belt...). Removed on purpose: the
+   animations are a core part of this portfolio. */
 
+/* ── EASTER EGG: DRONE HUNT (see DroneHunt.tsx) ── */
+@keyframes drone-spin {
+  to { transform: rotate(360deg); }
+}
+.drone-rotor {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: drone-spin 0.16s linear infinite;
+}
+@keyframes drone-eye {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.drone-eye {
+  animation: drone-eye 0.6s ease-in-out infinite;
+}
+
+/* ── EASTER EGG: KONAMI CODE (see PartsBinOverflow.tsx) ── */
+@keyframes konami-banner {
+  0%   { opacity: 0; transform: scale(1.6); filter: blur(6px); }
+  8%   { opacity: 1; transform: scale(0.96); filter: blur(0); }
+  12%  { transform: scale(1.02) skewX(-8deg); }
+  15%  { transform: scale(1) skewX(6deg); }
+  18%  { transform: scale(1) skewX(0); }
+  80%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.98) translateY(-20px); }
+}
+.konami-banner {
+  animation: konami-banner 2.6s ease-out forwards;
+}

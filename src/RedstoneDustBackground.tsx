@@ -12,7 +12,6 @@ export const RedstoneDustBackground = () => {
     decay: number;
     color: string;
   }[]>([]);
-  const mouseRef = useRef({ x: -1000, y: -1000 });
   const isVisible = useRef(false);
 
   useEffect(() => {
@@ -29,12 +28,15 @@ export const RedstoneDustBackground = () => {
     );
     observer.observe(canvas);
 
+    // FIX: the canvas used to be sized to window.innerWidth, but it lives inside the 1400px stage.
+    // On wide screens the drawing got squashed and the dust appeared to the LEFT of the cursor.
+    // Now the canvas always matches its own on-screen size.
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = canvas.parentElement?.offsetHeight || window.innerHeight;
+      canvas.width = canvas.clientWidth || canvas.parentElement?.clientWidth || window.innerWidth;
+      canvas.height = canvas.clientHeight || canvas.parentElement?.offsetHeight || window.innerHeight;
     };
-
-    window.addEventListener('resize', resize);
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
     resize();
 
     const redstoneColors = ['#ff2244', '#dc2626', '#b91c1c', '#f87171', '#ef4444'];
@@ -58,13 +60,13 @@ export const RedstoneDustBackground = () => {
 
     let lastSpawn = 0;
     const handleMouseMove = (e: MouseEvent) => {
+      if (!isVisible.current) return;
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      mouseRef.current = { x, y };
 
       const now = Date.now();
-      if (now - lastSpawn > 70 && x >= 0 && x <= canvas.width && y >= 0 && y <= canvas.height) {
+      if (now - lastSpawn > 70 && x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
         spawnParticles(x, y);
         lastSpawn = now;
       }
@@ -98,10 +100,10 @@ export const RedstoneDustBackground = () => {
     };
     animate();
 
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     return () => {
-      window.removeEventListener('resize', resize);
+      ro.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);
       cancelAnimationFrame(animationFrame);
       observer.disconnect();
